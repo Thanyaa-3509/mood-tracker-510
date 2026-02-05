@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Mood Tracker</title>
+  <style>
+    /* Soft, minimal styling with a centered layout */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #f5f0e8 0%, #e8e4dc 100%);
+      min-height: 100vh;
+      margin: 0;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #4a4a4a;
+    }
+
+    h1 {
+      color: #5c6b73;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      color: #7d8a8f;
+      font-size: 0.95rem;
+      margin-bottom: 2rem;
+    }
+
+    /* Container for mood buttons */
+    .mood-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+      margin-bottom: 2rem;
+    }
+
+    /* Each mood is a large clickable button */
+    .mood-btn {
+      width: 100px;
+      height: 100px;
+      border: 2px solid #c4b9a8;
+      border-radius: 12px;
+      background: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      font-size: 2rem;
+    }
+
+    .mood-btn:hover {
+      background: #f0ebe3;
+      border-color: #a89f8f;
+      transform: scale(1.05);
+    }
+
+    /* When a mood is selected, we add this class to highlight it */
+    .mood-btn.selected {
+      background: #d4e4d9;
+      border-color: #7a9b7e;
+      box-shadow: 0 0 0 3px rgba(122, 155, 126, 0.3);
+    }
+
+    /* Subtle scale animation when a mood button is clicked */
+    @keyframes mood-click-pop {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    .mood-btn.click-pop {
+      animation: mood-click-pop 0.3s ease-out;
+    }
+
+    .mood-label {
+      font-size: 0.7rem;
+      margin-top: 0.35rem;
+      color: #5c6b73;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    /* Message area showing how the user feels today */
+    .message-box {
+      min-height: 3rem;
+      padding: 1rem 1.5rem;
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #e0dbd2;
+      margin-bottom: 2rem;
+      text-align: center;
+      font-size: 1.1rem;
+      color: #5c6b73;
+      max-width: 400px;
+    }
+
+    .message-box.empty {
+      color: #9a9a9a;
+      font-style: italic;
+    }
+
+    /* Small timestamp showing when the last mood was selected */
+    .last-selected {
+      font-size: 0.85rem;
+      color: #8a9599;
+      margin-top: -1rem;
+      margin-bottom: 2rem;
+    }
+
+    /* Summary section showing click counts */
+    .summary {
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #e0dbd2;
+      padding: 1rem 1.5rem;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .summary h2 {
+      font-size: 1rem;
+      color: #5c6b73;
+      margin: 0 0 0.75rem 0;
+      font-weight: 600;
+    }
+
+    .summary-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      font-size: 0.9rem;
+      color: #6b7a7f;
+    }
+
+    .summary-list li {
+      padding: 0.35rem 0;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid #f0ebe3;
+    }
+
+    .summary-list li:last-child {
+      border-bottom: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Daily Mood Tracker</h1>
+  <p class="subtitle">How are you feeling today? Click a mood below.</p>
+
+  <!-- Five mood options as large buttons with emojis -->
+  <div class="mood-container">
+    <button class="mood-btn" data-mood="very-happy" aria-label="Very Happy">
+      😄
+      <span class="mood-label">Very Happy</span>
+    </button>
+    <button class="mood-btn" data-mood="happy" aria-label="Happy">
+      🙂
+      <span class="mood-label">Happy</span>
+    </button>
+    <button class="mood-btn" data-mood="neutral" aria-label="Neutral">
+      😐
+      <span class="mood-label">Neutral</span>
+    </button>
+    <button class="mood-btn" data-mood="sad" aria-label="Sad">
+      😕
+      <span class="mood-label">Sad</span>
+    </button>
+    <button class="mood-btn" data-mood="very-sad" aria-label="Very Sad">
+      😢
+      <span class="mood-label">Very Sad</span>
+    </button>
+  </div>
+
+  <!-- Message that updates based on selected mood -->
+  <div class="message-box empty" id="messageBox">
+    Select a mood above to see your message.
+  </div>
+
+  <!-- Timestamp: updates whenever a mood is clicked -->
+  <p class="last-selected" id="lastSelected" aria-live="polite"></p>
+
+  <!-- Summary of how many times each mood was clicked this session -->
+  <section class="summary">
+    <h2>Session summary</h2>
+    <ul class="summary-list" id="summaryList">
+      <li><span>Very Happy</span><span id="count-very-happy">0</span></li>
+      <li><span>Happy</span><span id="count-happy">0</span></li>
+      <li><span>Neutral</span><span id="count-neutral">0</span></li>
+      <li><span>Sad</span><span id="count-sad">0</span></li>
+      <li><span>Very Sad</span><span id="count-very-sad">0</span></li>
+    </ul>
+  </section>
+
+  <script>
+    // --- Store how many times each mood was clicked (only for this session) ---
+    const moodCounts = {
+      'very-happy': 0,
+      'happy': 0,
+      'neutral': 0,
+      'sad': 0,
+      'very-sad': 0
+    };
+
+    // --- Short messages for each mood (shown when user selects that mood) ---
+    const moodMessages = {
+      'very-happy': "You're feeling very happy today! 🌟",
+      'happy': "You're feeling happy today!",
+      'neutral': "You're feeling neutral today.",
+      'sad': "You're feeling sad today. Hope things get better.",
+      'very-sad': "You're feeling very sad today. Be kind to yourself."
+    };
+
+    // --- Get references to the message box, timestamp, and all mood buttons ---
+    const messageBox = document.getElementById('messageBox');
+    const lastSelectedEl = document.getElementById('lastSelected');
+    const moodButtons = document.querySelectorAll('.mood-btn');
+
+    // --- When a mood button is clicked ---
+    moodButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const mood = this.getAttribute('data-mood');
+
+        // 1. Increase the count for this mood
+        moodCounts[mood] += 1;
+
+        // 2. Remove "selected" from all buttons, then add it only to the clicked one
+        moodButtons.forEach(function (b) {
+          b.classList.remove('selected');
+        });
+        this.classList.add('selected');
+
+        // Trigger subtle scale animation on click (remove after it ends so it can run again)
+        this.classList.remove('click-pop');
+        void this.offsetWidth; // force reflow so animation restarts
+        this.classList.add('click-pop');
+        this.addEventListener('animationend', function removePop() {
+          this.classList.remove('click-pop');
+          this.removeEventListener('animationend', removePop);
+        });
+
+        // 3. Show the message for this mood
+        messageBox.textContent = moodMessages[mood];
+        messageBox.classList.remove('empty');
+
+        // 4. Update the "Last mood selected at HH:MM" timestamp
+        const now = new Date();
+        const hours = now.getHours();
+        const minutes = now.getMinutes();
+        const hh = String(hours).padStart(2, '0');
+        const mm = String(minutes).padStart(2, '0');
+        lastSelectedEl.textContent = 'Last mood selected at ' + hh + ':' + mm;
+
+        // 5. Update the summary counts on the page
+        updateSummary();
+      });
+    });
+
+    // --- Update the numbers shown in the summary section ---
+    function updateSummary() {
+      const moodIds = ['very-happy', 'happy', 'neutral', 'sad', 'very-sad'];
+      moodIds.forEach(function (mood) {
+        const countEl = document.getElementById('count-' + mood);
+        if (countEl) {
+          countEl.textContent = moodCounts[mood];
+        }
+      });
+    }
+  </script>
+</body>
+</html>
